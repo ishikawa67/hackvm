@@ -1,0 +1,7 @@
+// comment at beginning
+
+push constant 10
+
+// comment between commands
+
+pop local 0
