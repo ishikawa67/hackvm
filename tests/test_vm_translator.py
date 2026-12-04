@@ -1,3 +1,5 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from VMTranslator import translate
 from unittest.mock import patch
@@ -33,6 +35,20 @@ class TestVMTranslator(unittest.TestCase):
             "M=D+M\n"
         )
         self.assertEqual(content, expected_content)
+
+    def test_translate_function_commands(self):
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "Main.vm"
+            output = source.with_suffix(".asm")
+            source.write_text(
+                "function Main.run 1\ncall Main.work 0\nreturn\n"
+            )
+            translate(source, output)
+            assembly = output.read_text()
+
+        self.assertTrue(assembly.startswith("(Main.run)\n@0\nD=A\n"))
+        self.assertIn("@Main.work\n0;JMP\n", assembly)
+        self.assertTrue(assembly.endswith("@R14\nA=M\n0;JMP\n"))
 
     @patch("sys.argv", ["VMTranslator.py", "tests/SimpleAdd.vm"]) #テスト中だけ sys.argv を指定した値に置き換える unittest.mock の機能
     def test_main(self):

@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from Parser import Parser
 
 class TestParser(unittest.TestCase):
@@ -78,3 +80,13 @@ class TestParser(unittest.TestCase):
         self.assertEqual(parser._current_command, "push constant 10")
         parser.advance()
         self.assertEqual(parser._current_command, "pop local 0")
+
+    def test_rejects_unknown_command(self):
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "Unknown.vm"
+            source.write_text("ad\n", encoding="utf-8")
+            parser = Parser(source)
+            parser.advance()
+
+            with self.assertRaisesRegex(ValueError, r"^Unknown VM command: ad$"):
+                parser.command_type()

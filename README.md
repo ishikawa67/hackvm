@@ -13,10 +13,16 @@ Python 3 と `pyparsing` が必要です。リポジトリのルートで次の�
 
 ```bash
 python3 -m pip install pyparsing
-python3 -c 'from VMTranslator import main; main()' tests/SimpleAdd.vm
+python3 VMTranslator.py tests/SimpleAdd.vm
 ```
 
-入力には単一の `.vm` ファイルを指定します。出力は入力と同じディレクトリに同じベース名で作られます。この例では `tests/SimpleAdd.asm` が生成され、同名のファイルがあれば上書きされます。
+単一の `.vm` ファイルを指定した場合、出力は入力と同じディレクトリに同じベース名で作られます。この例では `tests/SimpleAdd.asm` が生成され、同名のファイルがあれば上書きされます。
+
+フォルダを指定すると、直下の `.vm` ファイルを名前順に変換し、フォルダ内の `<フォルダ名>.asm` にまとめます。フォルダ入力では、先頭に `Sys.init` を呼び出す起動コードを生成します。入力ファイルのいずれかに `function Sys.init` を定義してください。
+
+```bash
+python3 VMTranslator.py path/to/StaticsTest
+```
 
 ## ファイル構成
 
