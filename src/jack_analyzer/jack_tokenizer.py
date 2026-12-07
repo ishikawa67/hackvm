@@ -13,7 +13,7 @@ class JackTokenizer:
     }
 
     def __init__(self, source):
-        pattern = r'"[^"\n]*"|[{}()\[\].,;+\-*/&|<>=~]|[^\s{}()\[\].,;+\-*/&|<>=~"]+'
+        pattern = r'"[^"\n]*"|[{}()\[\].,;+\-*/&|<>=~]|[^\s{}()\[\].,;+\-*/&|<>=~"]+|"'
         # 文字列定数を一時的に保護しながらコメントを除去する
         source = re.sub(
             r'"[^"\n]*"|//[^\n]*|/\*.*?\*/',
@@ -24,6 +24,8 @@ class JackTokenizer:
             flags=re.DOTALL,
         )
         self.tokens = re.findall(pattern, source)
+        if '"' in self.tokens:
+            raise ValueError("Unterminated string constant")
         self.position = -1
         self.current_token = None
 

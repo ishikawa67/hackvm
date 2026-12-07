@@ -145,3 +145,27 @@ class TestCompilationEngine(unittest.TestCase):
     def test_rejects_integer_constant_outside_jack_range(self):
         with self.assertRaisesRegex(ValueError, "32767"):
             self.parse_class("class Main { function int run() { return 32768; } }")
+
+    def test_integer_boundaries_and_empty_elements(self):
+        root = self.parse_class("""
+            class Main {
+                function int run() {
+                    do tick();
+                    if (0) {}
+                    return 32767;
+                }
+            }
+        """)
+        routine = root.find("subroutineDec")
+        self.assertEqual(len(routine.find("parameterList")), 0)
+        statements = routine.find("subroutineBody/statements")
+        self.assertEqual(len(statements.find("doStatement/expressionList")), 0)
+        self.assertEqual(len(statements.find("ifStatement/statements")), 0)
+        integers = statements.findall(".//integerConstant")
+        self.assertEqual([node.text.strip() for node in integers], ["0", "32767"])
+
+    def test_rejects_unterminated_string(self):
+        for source in ('class Main {} "', 'class Main { function void run() { do print("text); } }'):
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(ValueError, "Unterminated string"):
+                    self.parse_class(source)
