@@ -92,7 +92,7 @@ class TestCodeWriter(unittest.TestCase):
         with open(output_path, encoding="utf-8") as f:
             content = f.read()
 
-        expected = "@SP\nAM=M-1\nD=M\nA=A-1\nD=M-D\n@EQ_TRUE\nD;JEQ\n@SP\nA=M-1\nM=0\n@EQ_END\n0;JMP\n(EQ_TRUE)\n@SP\nA=M-1\nM=-1\n(EQ_END)\n"
+        expected = "@SP\nAM=M-1\nD=M\nA=A-1\nD=M-D\n@EQ_TRUE0\nD;JEQ\n@SP\nA=M-1\nM=0\n@EQ_END0\n0;JMP\n(EQ_TRUE0)\n@SP\nA=M-1\nM=-1\n(EQ_END0)\n"
         self.assertEqual(content, expected)
 
     def test_write_arithmetic_gt(self):
@@ -105,7 +105,7 @@ class TestCodeWriter(unittest.TestCase):
         with open(output_path, encoding="utf-8") as f:
             content = f.read()
 
-        expected = "@SP\nAM=M-1\nD=M\nA=A-1\nD=M-D\n@GT_TRUE\nD;JGT\n@SP\nA=M-1\nM=0\n@GT_END\n0;JMP\n(GT_TRUE)\n@SP\nA=M-1\nM=-1\n(GT_END)\n"
+        expected = "@SP\nAM=M-1\nD=M\nA=A-1\nD=M-D\n@GT_TRUE0\nD;JGT\n@SP\nA=M-1\nM=0\n@GT_END0\n0;JMP\n(GT_TRUE0)\n@SP\nA=M-1\nM=-1\n(GT_END0)\n"
         self.assertEqual(content, expected)
 
     def test_write_arithmetic_lt(self):
@@ -118,8 +118,34 @@ class TestCodeWriter(unittest.TestCase):
         with open(output_path, encoding="utf-8") as f:
             content = f.read()
 
-        expected = "@SP\nAM=M-1\nD=M\nA=A-1\nD=M-D\n@LT_TRUE\nD;JLT\n@SP\nA=M-1\nM=0\n@LT_END\n0;JMP\n(LT_TRUE)\n@SP\nA=M-1\nM=-1\n(LT_END)\n"
+        expected = "@SP\nAM=M-1\nD=M\nA=A-1\nD=M-D\n@LT_TRUE0\nD;JLT\n@SP\nA=M-1\nM=0\n@LT_END0\n0;JMP\n(LT_TRUE0)\n@SP\nA=M-1\nM=-1\n(LT_END0)\n"
         self.assertEqual(content, expected)
+
+    def test_comparison_labels_are_unique_across_files(self):
+        writer = CodeWriter(self.output_path)
+        try:
+            writer.set_file_name("First.vm")
+            for command in ("eq", "gt", "lt"):
+                writer.write_arithmetic(command)
+            writer.set_file_name("Second.vm")
+            for command in ("eq", "gt", "lt"):
+                writer.write_arithmetic(command)
+        finally:
+            writer.close()
+
+        lines = self.output_path.read_text(encoding="utf-8").splitlines()
+        labels = [
+            "EQ_TRUE0", "EQ_END0", "GT_TRUE1", "GT_END1", "LT_TRUE2", "LT_END2",
+            "EQ_TRUE3", "EQ_END3", "GT_TRUE4", "GT_END4", "LT_TRUE5", "LT_END5",
+        ]
+        self.assertEqual(
+            [line for line in lines if line.startswith("(")],
+            [f"({label})" for label in labels],
+        )
+        self.assertEqual(
+            [line for line in lines if line.startswith("@") and line != "@SP"],
+            [f"@{label}" for label in labels],
+        )
 
     def test_write_arithmetic_and(self):
         output_path = self.output_path
